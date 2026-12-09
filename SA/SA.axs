@@ -810,6 +810,89 @@ cmd_netuse_delete.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines
 });
 
 // ========================================
+// Added from upstream (TrustedSec, 2026)
+// ========================================
+
+// Named bof_cat: Beacon and Gopher already have a built-in "cat".
+var cmd_bof_cat = ax.create_command("bof_cat", "Print a file's contents (BOF version of cat)", "bof_cat C:\\\\Windows\\\\win.ini");
+cmd_bof_cat.addArgString("filepath", true);
+cmd_bof_cat.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_params = ax.bof_pack("cstr", [parsed_json["filepath"]]);
+    let bof_path = ax.script_dir() + "cat/cat." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Read file");
+});
+
+var cmd_md5 = ax.create_command("md5", "Calculate MD5 hash of file", "md5 C:\\\\Windows\\\\win.ini");
+cmd_md5.addArgString("filepath", true);
+cmd_md5.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_params = ax.bof_pack("cstr", [parsed_json["filepath"]]);
+    let bof_path = ax.script_dir() + "md5/md5." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Calculate MD5");
+});
+
+var cmd_sha1 = ax.create_command("sha1", "Calculate SHA1 hash of file", "sha1 C:\\\\Windows\\\\win.ini");
+cmd_sha1.addArgString("filepath", true);
+cmd_sha1.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_params = ax.bof_pack("cstr", [parsed_json["filepath"]]);
+    let bof_path = ax.script_dir() + "sha1/sha1." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Calculate SHA1");
+});
+
+var cmd_sha512 = ax.create_command("sha512", "Calculate SHA512 hash of file", "sha512 C:\\\\Windows\\\\win.ini");
+cmd_sha512.addArgString("filepath", true);
+cmd_sha512.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_params = ax.bof_pack("cstr", [parsed_json["filepath"]]);
+    let bof_path = ax.script_dir() + "sha512/sha512." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Calculate SHA512");
+});
+
+var cmd_vol = ax.create_command("vol", "Show volume label and serial number", "vol C:");
+cmd_vol.addArgString("drive", "Drive (empty = current drive)", "");
+cmd_vol.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_params = ax.bof_pack("cstr", [parsed_json["drive"] || ""]);
+    let bof_path = ax.script_dir() + "vol/vol." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Volume information");
+});
+
+var cmd_hostname = ax.create_command("hostname", "Show the computer's host name", "hostname");
+cmd_hostname.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_path = ax.script_dir() + "hostname/hostname." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: Get hostname");
+});
+
+var cmd_winver = ax.create_command("winver", "Show the Windows version and build", "winver");
+cmd_winver.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_path = ax.script_dir() + "winver/winver." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: Get Windows version");
+});
+
+var cmd_ldapsecuritycheck = ax.create_command("ldapsecuritycheck", "Check LDAP signing and channel binding on a DC (can log event 2889 on the DC)", "ldapsecuritycheck DC01");
+cmd_ldapsecuritycheck.addArgString("dc", "DC hostname or IP (empty = discover)", "");
+cmd_ldapsecuritycheck.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_params = ax.bof_pack("wstr", [parsed_json["dc"] || ""]);
+    let bof_path = ax.script_dir() + "ldapsecuritycheck/ldapsecuritycheck." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: LDAP security check");
+});
+
+var cmd_adrbstatus = ax.create_command("adrbstatus", "Show AD Recycle Bin status", "adrbstatus");
+cmd_adrbstatus.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_path = ax.script_dir() + "adrbstatus/adrbstatus." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: AD Recycle Bin status");
+});
+
+var cmd_adrbperms = ax.create_command("adrbperms", "Show permissions on the AD Recycle Bin (Deleted Objects)", "adrbperms");
+cmd_adrbperms.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_path = ax.script_dir() + "adrbperms/adrbperms." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: AD Recycle Bin permissions");
+});
+
+var cmd_adrblist = ax.create_command("adrblist", "List deleted objects in the AD Recycle Bin", "adrblist");
+cmd_adrblist.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    let bof_path = ax.script_dir() + "adrblist/adrblist." + ax.arch(id) + ".o";
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: AD Recycle Bin list");
+});
+
+// ========================================
 // Register Command Group
 // ========================================
 
@@ -829,6 +912,8 @@ var group_sa = ax.create_commands_group("SA-BOF", [
     cmd_driversigs, cmd_enum_filter_driver, cmd_adv_audit_policies, cmd_list_firewall_rules,
     cmd_get_dpapi_system,
     cmd_sha256, cmd_vssenum, cmd_wmi_query, cmd_resources, cmd_useridletime, cmd_probe,
-    cmd_netuse_add, cmd_netuse_list, cmd_netuse_delete
+    cmd_netuse_add, cmd_netuse_list, cmd_netuse_delete,
+    cmd_bof_cat, cmd_md5, cmd_sha1, cmd_sha512, cmd_vol, cmd_hostname, cmd_winver,
+    cmd_ldapsecuritycheck, cmd_adrbstatus, cmd_adrbperms, cmd_adrblist
 ]);
 ax.register_commands_group(group_sa, ["beacon", "gopher"], ["windows"], []);
