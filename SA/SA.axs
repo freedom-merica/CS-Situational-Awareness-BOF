@@ -125,10 +125,27 @@ cmd_arp.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
     ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: Get ARP table");
 });
 
-var cmd_netstat = ax.create_command("netstat", "List network connections", "netstat");
+var cmd_netstat = ax.create_command("netstat", "List network connections (filter: any of tcp udp ipv4 ipv6)", "netstat tcp ipv4");
+cmd_netstat.addArgString("filter", "Any of: tcp udp ipv4 ipv6 (empty = all)", "");
 cmd_netstat.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
+    // Same mask as SA.cna: 0x0001 TCPv4, 0x0010 TCPv6, 0x0100 UDPv4, 0x1000 UDPv6.
+    // Extra words are appended to the last argument, so "netstat tcp ipv4" works.
+    let args = (parsed_json["filter"] || "").toLowerCase();
+    let mask = 0x1111;
+    if (args.length > 0) {
+        let v4 = args.includes("ipv4"), v6 = args.includes("ipv6");
+        let tcp = args.includes("tcp"), udp = args.includes("udp");
+        if (!v4 && !v6) { v4 = true; v6 = true; }
+        if (!tcp && !udp) { tcp = true; udp = true; }
+        mask = 0;
+        if (v4 && tcp) mask |= 0x0001;
+        if (v6 && tcp) mask |= 0x0010;
+        if (v4 && udp) mask |= 0x0100;
+        if (v6 && udp) mask |= 0x1000;
+    }
+    let bof_params = ax.bof_pack("int", [mask]);
     let bof_path = ax.script_dir() + "netstat/netstat." + ax.arch(id) + ".o";
-    ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: Get network connections");
+    ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Get network connections");
 });
 
 var cmd_routeprint = ax.create_command("routeprint", "List routing table", "routeprint");
@@ -727,14 +744,20 @@ cmd_useridletime.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines)
     ax.execute_alias(id, cmdline, `execute bof ${bof_path}`, "Task: Get user idle time");
 });
 
-var cmd_probe = ax.create_command("probe", "Probe remote system", "probe DC01 445");
+var cmd_probe = ax.create_command("probe", "Probe remote system", "probe DC01 445 5");
 cmd_probe.addArgString("hostname", true);
 cmd_probe.addArgString("port", "Port to probe", "445");
+cmd_probe.addArgString("timeout", "Timeout in seconds", "5");
 cmd_probe.setPreHook(function (id, cmdline, parsed_json, ...parsed_lines) {
     let hostname = parsed_json["hostname"];
     let port = parseInt(parsed_json["port"]);
+    let timeout = parseInt(parsed_json["timeout"]) || 5;
+    if (!(port >= 1 && port <= 65535)) {
+        ax.console_message(id, "Port out of range (1-65535)", "error");
+        return;
+    }
 
-    let bof_params = ax.bof_pack("cstr,int", [hostname, port]);
+    let bof_params = ax.bof_pack("cstr,int,int", [hostname, port, timeout]);
     let bof_path = ax.script_dir() + "probe/probe." + ax.arch(id) + ".o";
     ax.execute_alias(id, cmdline, `execute bof ${bof_path} ${bof_params}`, "Task: Probe system");
 });
